@@ -85,7 +85,6 @@ const User = mongoose.Schema(
       default: false,
     },
     coins: { type: Number, default: 0 }, // Đây là "Ngân khố"
-    ownedStickers: [{ type: String }], // Mảng lưu ID hoặc Tên của các sticker đã mua
   },
 
 

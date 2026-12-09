@@ -11,7 +11,7 @@ import Loading from "../../../component/Loading/Loading";
 const cx = classNames.bind(styles);
 
 function ShopTab() {
-    const [stickers, setStickers] = useState([]);
+    const [packs, setPacks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [processingId, setProcessingId] = useState(null);
 
@@ -19,46 +19,48 @@ function ShopTab() {
     const dispatch = useDispatch();
     const toast = useToast();
 
-    const ownedStickers = user?.ownedStickers || [];
+    const currentCoins = user?.coins ?? 0;
 
-    // Lấy danh sách Sticker từ Backend
     useEffect(() => {
-        const fetchStickers = async () => {
+        const fetchPacks = async () => {
             setLoading(true);
             const res = await getShopItems();
+            console.log("hi:", res)
             if (res.success) {
-                setStickers(res.stickers || []);
+                setPacks(res.packs || []);
             } else {
                 toast.error(res.message || "Không thể tải danh sách cửa hàng");
             }
             setLoading(false);
         };
-        fetchStickers();
+        fetchPacks();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Xử lý mua Sticker
-    const handleBuy = async (sticker) => {
-        if (user?.coins < sticker.price) {
-            toast.error("Ngân khố của bạn không đủ để mua vật phẩm này!");
+    console.log("PackSticker:",packs);
+
+    const handleBuy = async (pack) => {
+        if (currentCoins < pack.price) {
+            toast.error("Ngân khố của bạn không đủ để mua bộ sticker này!");
             return;
         }
 
-        setProcessingId(sticker._id);
-        const res = await buySticker(sticker._id);
+        setProcessingId(pack._id);
+        const res = await buySticker(pack._id);
         setProcessingId(null);
 
         if (res.success) {
-            toast.success("Mua Sticker thành công!");
+            toast.success("Mua Bộ Sticker thành công!");
+            setPacks((prev) =>
+                prev.map((p) => (p._id === pack._id ? { ...p, isOwned: true } : p))
+            );
 
-            // Cập nhật lại User trong Redux (Trừ tiền, thêm sticker)
-            const updatedUser = {
-                ...user,
-                coins: res.coins, // Backend trả về coins mới
-                ownedStickers: [...ownedStickers, sticker._id]
-            };
-
-            dispatch(setUser({ user: updatedUser, token }));
+            dispatch(
+                setUser({
+                    user: { ...user, coins: res.coins },
+                    token: token || localStorage.getItem("token"),
+                })
+            );
         } else {
             toast.error(res.message || "Lỗi khi mua hàng");
         }
@@ -78,49 +80,63 @@ function ShopTab() {
         <section className={cx("section")}>
             <div className={cx("sectionHeader")}>
                 <div className={cx("titleGroup")}>
-                    <h2 className={cx("title")}>🛒 Cửa Hàng Sticker</h2>
-                    <p className={cx("desc")}>Dùng Ngân khố của bạn để đổi các sticker độc đáo</p>
+                    <h2 className={cx("title")}>🛒 Cửa Hàng Bộ Sticker</h2>
+                    <p className={cx("desc")}>Dùng Ngân khố của bạn để đổi các bộ sticker độc đáo</p>
                 </div>
 
                 <div className={cx("balanceBadge")}>
                     <span className={cx("coinIcon")}>💰</span>
-                    <span className={cx("coinValue")}>{user?.coins?.toLocaleString() || 0} Ngân khố</span>
+                    <span className={cx("coinValue")}>{currentCoins.toLocaleString()} Ngân khố</span>
                 </div>
             </div>
 
             <div className={cx("grid")}>
-                {stickers.length > 0 ? (
-                    stickers.map((sticker) => {
-                        const isOwned = ownedStickers.includes(sticker._id);
-                        const isProcessing = processingId === sticker._id;
+                {packs.length > 0 ? (
+                    packs.map((pack) => {
+                        const isProcessing = processingId === pack._id;
 
                         return (
-                            <div key={sticker._id} className={cx("card")}>
+                            <div key={pack._id} className={cx("card")}>
                                 <div className={cx("imageWrapper")}>
-                                    <img src={sticker.imageUrl} alt={sticker.name} className={cx("image")} />
+                                    <img src={pack.coverImage} alt={pack.name} className={cx("image")} />
                                 </div>
 
+                                {/* Xem trước tối đa 4 tấm trong bộ */}
+                                {pack.stickers?.length > 0 && (
+                                    <div style={{ display: "flex", gap: "6px", justifyContent: "center", marginTop: "8px" }}>
+                                        {pack.stickers.slice(0, 4).map((s) => (
+                                            <img
+                                                key={s._id}
+                                                src={s.imageUrl}
+                                                alt={s.name}
+                                                title={s.name}
+                                                style={{ width: "28px", height: "28px", objectFit: "contain" }}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+
                                 <div className={cx("info")}>
-                                    <h3 className={cx("itemName")}>{sticker.name}</h3>
-                                    <p className={cx("itemDesc")}>{sticker.description}</p>
+                                    <h3 className={cx("itemName")}>{pack.name}</h3>
+                                    <p className={cx("itemDesc")}>
+                                        {pack.stickers?.length || 0} tấm • {pack.description || "Bộ sticker đặc biệt"}
+                                    </p>
                                 </div>
 
                                 <div className={cx("actionArea")}>
-                                    <span className={cx("price")}>
-                                        {sticker.price.toLocaleString()} 💰
-                                    </span>
+                                    <span className={cx("price")}>{pack.price.toLocaleString()} 💰</span>
 
-                                    {isOwned ? (
+                                    {pack.isOwned ? (
                                         <button className={cx("buyBtn", "ownedBtn")} disabled>
                                             Đã sở hữu
                                         </button>
                                     ) : (
                                         <button
                                             className={cx("buyBtn")}
-                                            disabled={isProcessing || user?.coins < sticker.price}
-                                            onClick={() => handleBuy(sticker)}
+                                            disabled={isProcessing || currentCoins < pack.price}
+                                            onClick={() => handleBuy(pack)}
                                         >
-                                            {isProcessing ? <Loading size="small" /> : "Mua ngay"}
+                                            {isProcessing ? <Loading size="small" /> : "Mua cả bộ"}
                                         </button>
                                     )}
                                 </div>
@@ -128,7 +144,7 @@ function ShopTab() {
                         );
                     })
                 ) : (
-                    <p className={cx("emptyText")}>Cửa hàng hiện chưa có mặt hàng nào.</p>
+                    <p className={cx("emptyText")}>Cửa hàng hiện chưa có bộ sticker nào.</p>
                 )}
             </div>
         </section>

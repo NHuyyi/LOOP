@@ -1,0 +1,69 @@
+const CLOUDINARY_URL_REGEX = /^https:\/\/res\.cloudinary\.com\/.+/i;
+const MAX_PRICE = 100000;
+const MAX_PACK_STICKERS = 20;
+
+exports.validateStickerPackInput = (body) => {
+    const { name, coverImage, price, description, stickers } = body || {};
+
+    const cleanPackName = typeof name === "string" ? name.trim() : "";
+    if (cleanPackName.length < 2 || cleanPackName.length > 50) {
+        return { error: "Tên bộ Sticker phải từ 2 đến 50 ký tự" };
+    }
+
+    if (
+        price === undefined ||
+        price === null ||
+        price === "" ||
+        typeof price === "boolean"
+    ) {
+        return { error: "Vui lòng nhập giá bộ Sticker hợp lệ" };
+    }
+
+    const parsedPrice = Number(price);
+    if (
+        !Number.isFinite(parsedPrice) ||
+        !Number.isInteger(parsedPrice) ||
+        parsedPrice < 0 ||
+        parsedPrice > MAX_PRICE
+    ) {
+        return { error: `Giá sticker phải là số nguyên từ 0 đến ${MAX_PRICE.toLocaleString()}` };
+    }
+
+    const cleanDes = typeof description === "string" ? description.trim() : "";
+    if (cleanDes.length > 200) {
+        return { error: "Mô tả sticker tối đa 200 ký tự" };
+    }
+
+    if (!Array.isArray(stickers) || stickers.length < 1 || stickers.length > MAX_PACK_STICKERS) {
+        return { error: `Một bộ sticker phải có từ 1 đến ${MAX_PACK_STICKERS} tấm` };
+    }
+
+    const validStickers = [];
+    for (let i = 0; i < stickers.length; i++) {
+        const sName = typeof stickers[i]?.name === "string" ? stickers[i].name.trim() : "";
+        const sUrl = typeof stickers[i]?.imageUrl === "string" ? stickers[i].imageUrl.trim() : "";
+
+        if (sName.length < 2 || sName.length > 50) {
+            return { error: `Tên sticker thứ ${i + 1} phải từ 2 đến 50 ký tự` };
+        }
+        if (!CLOUDINARY_URL_REGEX.test(sUrl)) {
+            return { error: `Ảnh sticker thứ ${i + 1} không hợp lệ` };
+        }
+        validStickers.push({ name: sName, imageUrl: sUrl });
+    }
+
+    const cleanCover =
+        typeof coverImage === "string" && CLOUDINARY_URL_REGEX.test(coverImage.trim())
+            ? coverImage.trim()
+            : validStickers[0].imageUrl;
+
+    return {
+        data: {
+            name: cleanPackName,
+            description: cleanDes,
+            coverImage: cleanCover,
+            price: parsedPrice,
+            stickers: validStickers,
+        },
+    };
+};

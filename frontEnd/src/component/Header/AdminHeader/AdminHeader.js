@@ -2,7 +2,7 @@ import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { clearUser } from "../../../redux/userSlice";
-import { Flag, Users, MessageSquare, LogOut, ShieldCheck } from "lucide-react";
+import { Flag, Users, MessageSquare, LogOut, ShieldCheck, Smile } from "lucide-react";
 import classNames from "classnames/bind";
 import styles from "./AdminHeader.module.css";
 
@@ -48,6 +48,14 @@ function AdminHeader() {
                 >
                     <MessageSquare size={18} />
                     <span>Tin nhắn</span>
+                </NavLink>
+
+                <NavLink
+                    to="/admin/stickers"
+                    className={({ isActive }) => cx("nav-item", { active: isActive })}
+                >
+                    <Smile size={18} />
+                    <span>Sticker</span>
                 </NavLink>
             </nav>
 
