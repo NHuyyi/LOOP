@@ -5,7 +5,7 @@ import {
     useStickerUpload,
     MAX_PACK_STICKERS,
     MAX_STICKER_PRICE,
-} from "../../hooks/useStickerUpload";
+} from "../../../hooks/useStickerUpload";
 
 const cx = classNames.bind(styles);
 

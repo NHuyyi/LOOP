@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import classNames from "classnames/bind";
 import styles from "./StickerManagement.module.css";
-import StickerUploadForm from "../../component/Stickers/StickerUploadForm";
+import StickerUploadForm from "../../component/Stickers/StickerUploadForm/StickerUploadForm";
 import { getShopItems } from "../../services/shop/getShopItems";
+import { useNavigate } from "react-router-dom";
 
 const cx = classNames.bind(styles);
 
@@ -10,10 +11,11 @@ function StickerManagement() {
     const [packs, setPacks] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    const navigate = useNavigate();
+
     const fetchPacks = async () => {
         setLoading(true);
         const res = await getShopItems();
-        console.log("Sticker-Packs:",res)
         if (res.success) {
             setPacks(res.packs || []);
         }
@@ -46,7 +48,7 @@ function StickerManagement() {
                 ) : (
                     <div className={cx("grid")}>
                         {packs.map((pack) => (
-                            <div key={pack._id} className={cx("card")}>
+                            <div key={pack._id} className={cx("card")} onClick={() => navigate(`/admin/stickers/${pack._id}`, { state: { pack } })}>
                                 <img src={pack.coverImage} alt={pack.name} className={cx("image")} />
                                 <h4 className={cx("name")}>{pack.name}</h4>
                                 <p className={cx("desc")}>

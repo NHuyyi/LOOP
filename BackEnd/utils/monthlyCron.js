@@ -5,7 +5,6 @@ const User = require("../model/User.Model");
 // Chạy vào 00:00 ngày 1 hàng tháng
 const startMonthlyCron = () => {
     cron.schedule("0 0 1 * *", async () => {
-        console.log("Bắt đầu tổng kết xếp hạng tháng...");
 
         try {
             // 1. Lấy tất cả streak, sắp xếp điểm tháng giảm dần
@@ -35,7 +34,7 @@ const startMonthlyCron = () => {
                 await streak.save();
             }
 
-            console.log("Hoàn tất trao thưởng và reset tháng!");
+            
         } catch (error) {
             console.error("Lỗi khi chạy cronjob:", error);
         }

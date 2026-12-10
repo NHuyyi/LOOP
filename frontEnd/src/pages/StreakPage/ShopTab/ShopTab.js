@@ -7,6 +7,7 @@ import { buySticker } from "../../../services/shop/buySticker";
 import { useToast } from "../../../context/ToastContext";
 import { setUser } from "../../../redux/userSlice";
 import Loading from "../../../component/Loading/Loading";
+import { useNavigate } from "react-router-dom";
 
 const cx = classNames.bind(styles);
 
@@ -19,13 +20,14 @@ function ShopTab() {
     const dispatch = useDispatch();
     const toast = useToast();
 
+    const navigate = useNavigate();
+
     const currentCoins = user?.coins ?? 0;
 
     useEffect(() => {
         const fetchPacks = async () => {
             setLoading(true);
             const res = await getShopItems();
-            console.log("hi:", res)
             if (res.success) {
                 setPacks(res.packs || []);
             } else {
@@ -37,7 +39,6 @@ function ShopTab() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    console.log("PackSticker:",packs);
 
     const handleBuy = async (pack) => {
         if (currentCoins < pack.price) {
@@ -96,7 +97,7 @@ function ShopTab() {
                         const isProcessing = processingId === pack._id;
 
                         return (
-                            <div key={pack._id} className={cx("card")}>
+                            <div key={pack._id} className={cx("card")} onClick={() => navigate(`/sticker-pack/${pack._id}`, { state: { pack } })}>
                                 <div className={cx("imageWrapper")}>
                                     <img src={pack.coverImage} alt={pack.name} className={cx("image")} />
                                 </div>
@@ -123,7 +124,7 @@ function ShopTab() {
                                     </p>
                                 </div>
 
-                                <div className={cx("actionArea")}>
+                                <div className={cx("actionArea")} onClick={(e) => e.stopPropagation()}>
                                     <span className={cx("price")}>{pack.price.toLocaleString()} 💰</span>
 
                                     {pack.isOwned ? (
