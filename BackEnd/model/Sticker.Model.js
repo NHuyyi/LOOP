@@ -2,9 +2,9 @@ const mongoose = require("mongoose");
 
 const StickerSchema = new mongoose.Schema(
     {
-        name: { type: String, required: true, trim: true, minlenght: 2, maxlenght: 50 },
+        name: { type: String, required: true, trim: true, minlength: 2, maxlength: 50 },
         imageUrl: { type: String, required: true, trim: true },
-        packStikerId: {
+        packStickerId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "PackSticker",
             default: null
