@@ -6,6 +6,8 @@ import TaskTab from "./TaskTab/TaskTab";
 import LeaderboardSection from "./LeaderboardSection/LeaderboardSection";
 import ShopTab from "./ShopTab/ShopTab";
 import { getMyStats } from "../../services/streak/streakServices";
+import { useDispatch, useSelector } from "react-redux";
+import { setUser } from "../../redux/userSlice";
 
 const cx = classNames.bind(styles);
 
@@ -15,18 +17,29 @@ function StreakPage() {
   const [errorMsg, setErrorMsg] = useState(null);
 
   const [activeTab, setActiveTab] = useState("task");
+  const dispatch = useDispatch();
+  const { user, token } = useSelector((state) => state.user);
 
   useEffect(() => {
     const fetchStats = async () => {
       const result = await getMyStats();
       if (result.success) {
         setStats(result.data);
+        if (user) {
+          dispatch(
+            setUser({
+              user: { ...user, coins: result.data.coins },
+              token: token || localStorage.getItem("token"),
+            })
+          );
+        }
       } else {
         setErrorMsg(result.message || "Không thể lấy dữ liệu");
       }
       setLoading(false);
     };
     fetchStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (loading) {

@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from "react-redux";
 import classNames from "classnames/bind";
 import styles from "./ShopTab.module.css";
 import { getShopItems } from "../../../services/shop/getShopItems";
+import { getStickerOwned } from "../../../services/shop/getStickerOwned";
 import { buySticker } from "../../../services/shop/buySticker";
 import { useToast } from "../../../context/ToastContext";
 import { setUser } from "../../../redux/userSlice";
@@ -22,22 +23,48 @@ function ShopTab() {
 
     const navigate = useNavigate();
 
+
     const currentCoins = user?.coins ?? 0;
 
     useEffect(() => {
         const fetchPacks = async () => {
             setLoading(true);
-            const res = await getShopItems();
-            if (res.success) {
-                setPacks(res.packs || []);
+            // Gọi song song 2 API để tối ưu tốc độ tải
+            const [shopRes, ownedRes] = await Promise.all([
+                getShopItems(),
+                getStickerOwned()
+            ]);
+
+            if (shopRes.success) {
+                const allPacks = shopRes.packs || [];
+                const myPacks = ownedRes.success ? (ownedRes.mypacks || []) : [];
+                console.log("mypacks:", myPacks)
+
+                // Tạo Set chứa các ID của pack đã sở hữu để tra cứu nhanh
+                // Lưu ý: Kiểm tra trong UserStickerPack Model trường lưu ID gói tên là `packId`, `stickerPackId` hay `pack`
+                const ownedIds = new Set(
+                    myPacks.map((item) => String(item.packStickerId))
+                );
+
+                // Gắn thêm thuộc tính isOwned cho từng pack
+                const mergedPacks = allPacks.map((pack) => ({
+                    ...pack,
+                    isOwned: ownedIds.has(String(pack._id)),
+                }));
+
+                console.log("Packs", ownedIds)
+
+                setPacks(mergedPacks);
             } else {
-                toast.error(res.message || "Không thể tải danh sách cửa hàng");
+                toast.error(shopRes.message || "Không thể tải danh sách cửa hàng");
             }
             setLoading(false);
         };
+
         fetchPacks();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
 
 
     const handleBuy = async (pack) => {
@@ -137,7 +164,7 @@ function ShopTab() {
                                             disabled={isProcessing || currentCoins < pack.price}
                                             onClick={() => handleBuy(pack)}
                                         >
-                                            {isProcessing ? <Loading size="small" /> : "Mua cả bộ"}
+                                            {isProcessing ? <Loading size="small" /> : "Mua Sticker"}
                                         </button>
                                     )}
                                 </div>
