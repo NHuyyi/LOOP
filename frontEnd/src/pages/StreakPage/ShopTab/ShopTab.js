@@ -37,8 +37,7 @@ function ShopTab() {
 
             if (shopRes.success) {
                 const allPacks = shopRes.packs || [];
-                const myPacks = ownedRes.success ? (ownedRes.mypacks || []) : [];
-                console.log("mypacks:", myPacks)
+                const myPacks = ownedRes.success ? (ownedRes.mypacks || []) : []
 
                 // Tạo Set chứa các ID của pack đã sở hữu để tra cứu nhanh
                 // Lưu ý: Kiểm tra trong UserStickerPack Model trường lưu ID gói tên là `packId`, `stickerPackId` hay `pack`

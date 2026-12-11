@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import styles from "./StreakPage.module.css";
 import classNames from "classnames/bind";
 import StatCard from "../../component/streak/StatCard/StatCard";
@@ -19,28 +19,36 @@ function StreakPage() {
   const [activeTab, setActiveTab] = useState("task");
   const dispatch = useDispatch();
   const { user, token } = useSelector((state) => state.user);
+  const hasSyncedInitialCoins = useRef(false);
 
+  // 1. Chỉ gọi API lấy stats 1 lần khi mount
   useEffect(() => {
     const fetchStats = async () => {
       const result = await getMyStats();
       if (result.success) {
         setStats(result.data);
-        if (user) {
-          dispatch(
-            setUser({
-              user: { ...user, coins: result.data.coins },
-              token: token || localStorage.getItem("token"),
-            })
-          );
-        }
       } else {
         setErrorMsg(result.message || "Không thể lấy dữ liệu");
       }
       setLoading(false);
     };
     fetchStats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 2. Đồng bộ coins vào Redux bất cứ khi nào có stats và user đã load xong (xử lý được lỗi F5)
+  useEffect(() => {
+    if (!hasSyncedInitialCoins.current && stats?.coins !== undefined && user) {
+      hasSyncedInitialCoins.current = true;
+      dispatch(
+        setUser({
+          user: { ...user, coins: stats.coins },
+          token: token || localStorage.getItem("token"),
+        })
+      );
+    }
+  }, [stats, user, token, dispatch]);
+
+  const displayCoins = user?.coins ?? stats?.coins ?? 0;
 
   if (loading) {
     return <div className={cx("page")}><div className={cx("inner")}>Đang tải dữ liệu...</div></div>;
@@ -77,7 +85,7 @@ function StreakPage() {
 
           <StatCard
             icon="🪙"
-            value={stats?.coins?.toLocaleString() || 0}
+            value={displayCoins.toLocaleString() || 0}
             label="Ngân khố"
             variant="coins"
           />
