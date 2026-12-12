@@ -1,6 +1,6 @@
 const CLOUDINARY_URL_REGEX = /^https:\/\/res\.cloudinary\.com\/.+/i;
 const MAX_PRICE = 100000;
-const MAX_PACK_STICKERS = 20;
+const MAX_PACK_STICKERS = 30;
 
 exports.validateStickerPackInput = (body) => {
     const { name, coverImage, price, description, stickers } = body || {};

@@ -116,11 +116,11 @@ function MessageInput({ receiverId, conversationIdProp }) {
             // Update conversationId in MiniChat if it was missing
             const miniChatObj = miniChat?.find(c => String(c.receiver._id) === String(receiverId));
             dispatch(setMiniChatMessages({
-                receiverId,
-                messages: miniChatObj ? miniChatObj.message : [],
-                conversationId: currentConvId
+              receiverId,
+              messages: miniChatObj ? miniChatObj.message : [],
+              conversationId: currentConvId
             }));
-            
+
           } else {
             toast.error(startRes.message || "Không thể khởi tạo cuộc trò chuyện");
             setIsUploading(false);
@@ -141,7 +141,7 @@ function MessageInput({ receiverId, conversationIdProp }) {
       if (res?.success) {
         const newMessage = res.message;
         const actualConvId = newMessage.conversationId?._id || newMessage.conversationId || currentConvId;
-        
+
         dispatch(
           addMessage({
             conversationId: actualConvId,
@@ -160,7 +160,7 @@ function MessageInput({ receiverId, conversationIdProp }) {
             conversationId: actualConvId,
           }),
         );
-        
+
 
         clearEditor();
         setSelectedImage(null);
@@ -178,6 +178,34 @@ function MessageInput({ receiverId, conversationIdProp }) {
       console.log("Lỗi khi gửi tin:", err);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleSendSticker = async (sticker) => {
+    if (isChatDisabled || !receiverId || !sticker?.imageUrl) return;
+    try {
+      const payload = {
+        receiverId,
+        text: "",
+        replyTo: replyMessage ? replyMessage._id : null,
+        imageUrl: sticker.imageUrl,
+        messageType: "image",
+      };
+
+      const res = await sendMessage(payload);
+      if (res?.success) {
+        const newMessage = res.message;
+        const actualConvId =
+          newMessage.conversationId?._id || newMessage.conversationId || targetConversationId;
+
+        dispatch(addMessage({ conversationId: actualConvId, message: newMessage }));
+        dispatch(updateLastMessage({ conversationId: actualConvId, message: newMessage }));
+        dispatch(updateChatInFilteredFriends({ friendId: receiverId, conversationId: actualConvId }));
+        if (replyMessage) dispatch(clearReplyMessage());
+      }
+    } catch (err) {
+      console.error("Lỗi khi gửi sticker:", err);
+      toast.error("Gửi sticker thất bại!");
     }
   };
 
@@ -292,6 +320,7 @@ function MessageInput({ receiverId, conversationIdProp }) {
                 onSelectMyIcon={(icon) =>
                   insertTextAtcursor(icon, handleTyping)
                 }
+                onSelectSticker={handleSendSticker}
                 onClose={() => setShowPicker(false)}
               />
             )}

@@ -227,10 +227,9 @@
 .picker-container {
   position: absolute;
   bottom: 45px;
-  /* Nổi lên phía trên nút Smile */
   left: 0;
-  width: 280px;
-  /* Độ rộng vừa phải */
+  width: 310px;
+  max-width: 90vw;
   background-color: #ffffff;
   border: 1px solid #e5e5e5;
   border-radius: 12px;
@@ -239,6 +238,55 @@
   flex-direction: column;
   z-index: 100;
   overflow: hidden;
+}
+
+.picker-body {
+  padding: 10px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.picker-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.picker-body::-webkit-scrollbar-thumb {
+  background-color: #cccccc;
+  border-radius: 4px;
+}
+
+/* Lưới cho Emoji (kích thước nhỏ ~45px) */
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+  gap: 8px;
+  justify-items: center;
+  align-items: center;
+}
+
+/* Lưới cho Sticker (kích thước lớn ~68px) */
+.sticker-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+  justify-items: center;
+  align-items: center;
+}
+
+/* Kích thước từng tấm sticker */
+.sticker-pack-item {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 4px;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.sticker-pack-item:hover {
+  transform: scale(1.12);
+  background-color: #f0f2f5;
 }
 
 /* Phần Tiêu đề bảng */

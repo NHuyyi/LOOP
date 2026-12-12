@@ -5,7 +5,7 @@ exports.getStickerOwned = async (req, res) => {
 
         const userID = req.user.id
 
-        const Owned = (await UserStickerPackSchema.find({ userId: userID }).sort({ createAt: -1 }))
+        const Owned = (await UserStickerPackSchema.find({ userId: userID }).populate("packStickerId", "name coverImage isActive").sort({ createAt: -1 }).lean())
         return res.status(200).json({
             success: true,
             mypacks: Owned
