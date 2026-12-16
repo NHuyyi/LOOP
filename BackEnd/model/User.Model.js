@@ -84,6 +84,7 @@ const User = mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    coins: { type: Number, default: 0 }, // Đây là "Ngân khố"
   },
 
 

@@ -11,6 +11,7 @@ import MyProfilePage from "../pages/MyProfilePage/MyProfilePage";
 import EditProfilePage from "../pages/EditProfilePage/EditProfilePage";
 import SettingsPage from "../pages/SettingsPage/SettingsPage";
 import PostPage from "../pages/PostPage/PostPage";
+import StickerPackDetailPage from "../pages/StickerPackDetailPage/StickerPackDetailPage";
 import AdminRoutes from "./AdminRoutes";
 const routes = [
   {
@@ -86,6 +87,12 @@ const routes = [
     path: "admin/*",
     Element: <AdminRoutes />,
     isHeader: false, // Đặt false nếu bạn định làm Sidebar/Header riêng cho Admin
+  },
+
+  {
+    path: "sticker-pack/:packId",
+    Element: <StickerPackDetailPage />,
+    isHeader: true,
   },
 ];
 
