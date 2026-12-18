@@ -13,6 +13,9 @@ import { softDeleteEmojiPack } from "../../../services/emoji/softDeleteEmojiPack
 import { restoreEmojiPack } from "../../../services/emoji/restoreEmojiPack";
 import { invalidateEmojiCache } from "../../../hooks/useCustomEmojis";
 import { useToast } from "../../../context/ToastContext";
+import AddPackItemsModal from "../../../component/common/AddPackItemsModal/AddPackItemsModal";
+import { addEmojisToPack } from "../../../services/emoji/addEmojisToPack";
+import { MAX_EMOJIS_PER_PACK } from "../../../hooks/useEmojiUpload.js.js";
 
 const cx = classNames.bind(styles);
 
@@ -28,6 +31,9 @@ function EmojiManagement() {
     const [editingPack, setEditingPack] = useState(null);
     const [editingEmoji, setEditingEmoji] = useState(null);
     const toast = useToast();
+    // Thêm state lưu gói đang chọn (đặt cạnh các state khác trong EmojiManagement)
+    const [activePackId, setActivePackId] = useState(null);
+    const [addingToPack, setAddingToPack] = useState(null);
 
     const fetchPacks = async () => {
         setLoading(true);
@@ -45,8 +51,14 @@ function EmojiManagement() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+
+
+    // Khi tạo gói mới xong, tự chuyển sang tab gói vừa tạo
     const handleCreated = (newPack) => {
         setPacks((prev) => [newPack, ...prev]);
+        if (newPack?._id) {
+            setActivePackId(newPack._id);
+        }
     };
 
     const handlePackUpdated = (updatedPack) => {
@@ -115,11 +127,26 @@ function EmojiManagement() {
         );
     };
 
+    const handleEmojisAdded = (packId, createdEmojis) => {
+        invalidateEmojiCache();
+        setPacks((prev) =>
+            prev.map((p) =>
+                p._id !== packId
+                    ? p
+                    : { ...p, emojis: [...createdEmojis, ...(p.emojis || [])] }
+            )
+        );
+    };
+
     const displayedPacks = packs.filter((pack) =>
         filterTab === "deleted"
             ? pack.isDeleted || (pack.emojis || []).some((e) => e.isDeleted)
             : !pack.isDeleted
     );
+    // Tính gói đang hiển thị (nếu chưa chọn hoặc đổi sang tab Thùng rác -> lấy gói đầu tiên)
+    const activePack =
+        displayedPacks.find((p) => p._id === activePackId) || displayedPacks[0] || null;
+
 
     return (
         <div className={cx("page")}>
@@ -142,21 +169,59 @@ function EmojiManagement() {
                         : "Thùng rác đang trống."}
                 </p>
             ) : (
-                <div className={cx("packList")}>
-                    {displayedPacks.map((pack) => (
+                <div className={cx("packWorkspace")}>
+                    {/* Thanh chuyển tab kiểu Reaction ở message */}
+                    <div className={cx("reactionBarScroll")}>
+                        <div className={cx("reactionTabBar")} role="tablist" aria-label="Danh sách gói emoji">
+                            {displayedPacks.map((pack) => {
+                                const isActive = activePack?._id === pack._id;
+                                const count = (pack.emojis || []).filter((e) =>
+                                    filterTab === "deleted"
+                                        ? pack.isDeleted || e.isDeleted
+                                        : !e.isDeleted
+                                ).length;
+
+                                return (
+                                    <button
+                                        key={pack._id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={isActive}
+                                        title={`${pack.name} (${count} emoji)`}
+                                        onClick={() => setActivePackId(pack._id)}
+                                        className={cx("reactionTabItem", {
+                                            reactionTabActive: isActive,
+                                            reactionTabDeleted: pack.isDeleted,
+                                        })}
+                                    >
+                                        <img
+                                            src={pack.coverImage}
+                                            alt={pack.name}
+                                            className={cx("reactionTabIcon")}
+                                        />
+                                        <span className={cx("reactionTabLabel")}>{pack.name}</span>
+                                        <span className={cx("reactionTabCount")}>{count}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    {/* Chỉ hiển thị danh sách emoji của tab gói đang chọn */}
+                    {activePack && (
                         <EmojiPackCard
-                            key={pack._id}
-                            pack={pack}
+                            key={activePack._id}
+                            pack={activePack}
                             filterTab={filterTab}
                             onEditPack={setEditingPack}
+                            onAddEmojis={setAddingToPack}
                             onTogglePack={handleTogglePack}
                             onEditEmoji={(packId, emoji) => setEditingEmoji({ packId, emoji })}
                             onToggleEmoji={handleToggleEmoji}
                         />
-                    ))}
+                    )}
                 </div>
             )}
-
             {editingPack && (
                 <EditEmojiPackModal
                     key={editingPack._id}
@@ -175,6 +240,27 @@ function EmojiManagement() {
                     onClose={() => setEditingEmoji(null)}
                     onUpdated={handleEmojiUpdated}
                     toast={toast}
+                />
+            )}
+
+            {addingToPack && (
+                <AddPackItemsModal
+                    key={`add-emojis-${addingToPack._id}`}
+                    title={`Thêm emoji vào gói "${addingToPack.name}"`}
+                    itemLabel="emoji"
+                    maxTotal={MAX_EMOJIS_PER_PACK}
+                    currentCount={(addingToPack.emojis || []).filter((e) => !e.isDeleted).length}
+                    folder="LOOP_EMOJIS"
+                    hasCode
+                    minNameLength={1}
+                    existingCodes={(addingToPack.emojis || []).map((e) => e.code)}
+                    onClose={() => setAddingToPack(null)}
+                    onSubmitBatch={(uploadedItems) =>
+                        addEmojisToPack(addingToPack._id, uploadedItems)
+                    }
+                    onSuccess={(res) =>
+                        handleEmojisAdded(addingToPack._id, res.emojis || [])
+                    }
                 />
             )}
         </div>
